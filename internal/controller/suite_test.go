@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/kartverket/accesserator/pkg/config"
+	"github.com/kartverket/accesserator/pkg/metrics"
 	"github.com/kartverket/skiperator/api/v1alpha1"
 	naisiov1 "github.com/nais/liberator/pkg/apis/nais.io/v1"
 	. "github.com/onsi/ginkgo/v2"
@@ -69,6 +70,8 @@ var _ = BeforeSuite(func() {
 	Expect(os.Setenv("ACCESSERATOR_OPA_ALLOWED_BUNDLE_REGISTRY_URL_PREFIXES", "http://bundle-source")).To(Succeed())
 	Expect(os.Setenv("ACCESSERATOR_OPA_ALLOWED_BUNDLE_SIGNATURE_SOURCE_ORGS", "kartverket")).To(Succeed())
 	Expect(config.Load()).To(Succeed())
+
+	metrics.MustRegister()
 
 	// +kubebuilder:scaffold:scheme
 
