@@ -27,6 +27,7 @@ import (
 	"github.com/kartverket/accesserator/internal/webhook/pods"
 	"github.com/kartverket/accesserator/internal/webhook/securityconfigs"
 	"github.com/kartverket/accesserator/pkg/config"
+	"github.com/kartverket/accesserator/pkg/metrics"
 	"github.com/kartverket/accesserator/pkg/model"
 	"github.com/kartverket/accesserator/pkg/utilities"
 	"github.com/kartverket/accesserator/pkg/validation"
@@ -176,6 +177,8 @@ func main() {
 		metricsServerOptions.KeyName = metricsCertKey
 	}
 
+	metrics.MustRegister()
+
 	kubeconfig := ctrl.GetConfigOrDie()
 
 	// if !isDeployment && !strings.Contains(kubeconfig.Host, "https://127.0.0.1") {
@@ -261,6 +264,10 @@ func main() {
 			setupLog.Error(webhookErr, "unable to create webhook", "webhook", "SecurityConfig")
 			os.Exit(1)
 		}
+	}
+	if addCollectorErr := mgr.Add(metrics.NewCollector(mgr.GetClient())); addCollectorErr != nil {
+		setupLog.Error(addCollectorErr, "unable to add SecurityConfig metrics collector")
+		os.Exit(1)
 	}
 	// +kubebuilder:scaffold:builder
 
