@@ -11,7 +11,7 @@ OPA is a policy engine that can be used to enforce fine-grained access control p
 The injection of *services* is controlled through a pod annotation called `accesserator.kartverket.no/services`, which can be set in the Skiperator `Application` 
 through the field `spec.podSettings.annotations`. If the annotation is set to for example `accesserator.kartverket.no/services: texas`, 
 accesserator will inject the `texas` sidecar into the application pod and configure it according to the `SecurityConfig` that references the application. 
-The accepted fields of `SecurityConfig`  can be found in the [API reference](api-docs.md) below.
+The accepted fields of `SecurityConfig` can be found in the [CRD reference](https://skip.kartverket.no/docs/tilgangsstyring/api-docs/accesserator-securityconfig).
 
 > [!TIP]
 > If you do not want any of the injected accesserator *services*, but you still want accesserator to verify that you have configured a `SercurityConfig` for your application, 

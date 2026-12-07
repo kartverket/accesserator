@@ -257,9 +257,8 @@ The `<hash>` suffix is a stable 8-character FNV-32a hex hash of the full unsuffi
 When modifying `api/v1alpha/securityconfig_types.go`:
 1. Add appropriate `+kubebuilder:validation:*` or `+kubebuilder:validation:XValidation` (CEL) markers.
 2. Run `make generate` to regenerate CRD manifests (`config/crd/bases/`) and `zz_generated.deepcopy.go`.
-3. Update `api-docs.md` by running `make docs` (requires Docker).
-4. Update examples in `examples/` if the change is user-facing.
-5. Add Chainsaw e2e tests for new behaviour.
+3. Update examples in `examples/` if the change is user-facing.
+4. Add Chainsaw e2e tests for new behaviour.
 
 ### Kubebuilder Markers
 
@@ -381,7 +380,6 @@ The operator reads its configuration from environment variables at startup, via 
 | `make ghcr-secret` | Create a Docker pull secret for `ghcr.io` in the cluster (required for OPA bundle fetching when running in-cluster) |
 | `make build` | Generate + fmt + vet + compile the manager binary |
 | `make generate` | Regenerate CRDs, RBAC, DeepCopy code |
-| `make docs` | Regenerate `api-docs.md` from CRD bases (requires Docker) |
 | `make test` | Run envtest/Ginkgo unit+integration tests |
 | `make lint` | Run golangci-lint |
 | `make lint-fix` | Run golangci-lint with auto-fix |
@@ -429,5 +427,4 @@ See [CONTRIBUTING.md#managing-dependencies-and-patching-vulnerabilities](CONTRIB
 
 - Update this document when making significant changes to architecture, code structure, feature groups, or conventions.
 - Keep references to package names, resource types, naming patterns, and version numbers accurate as the code evolves.
-- Update `api-docs.md` with `make docs` after any CRD type changes.
 
