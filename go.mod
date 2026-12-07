@@ -19,7 +19,7 @@ require (
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/protobuf v1.36.12
-	istio.io/api v1.32.0
+	istio.io/api v1.32.1
 	istio.io/client-go v1.32.0
 	k8s.io/api v0.37.3
 	k8s.io/apimachinery v0.37.3
