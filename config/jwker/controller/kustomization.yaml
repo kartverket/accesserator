@@ -16,4 +16,4 @@ patches:
     path: patches/deployment.yaml
 images:
   - name: ghcr.io/nais/jwker
-    newTag: 2026-11-16-105420-756f5dc@sha256:642408c14a7335537cabe1878a87ca38b0689fbe3d5fdfb0a562d86733ab021e
+    newTag: 2026-12-03-151426-77d73c8@sha256:8c0685ba93a6807217b3c2779dcb0add5580db5988e1d8592dab2ef1241ab123
