@@ -3,9 +3,9 @@ issuer: https://token.actions.githubusercontent.com
 subject: repo:kartverket/tilgangsstyring-terraform:ref:refs/heads/main
 claim_pattern:
   event_name: push
-  job_workflow_ref: kartverket/tilgangsstyring-terraform/\.github/workflows/github-repositories\.yaml@refs/heads/main
+  job_workflow_ref: kartverket/tilgangsstyring-terraform/\.github/workflows/provision-repository-settings\.yaml@refs/heads/main
 
 permissions:
   administration: write
   pages: read
-  members: read # organization permission, needed to manage team access to this repository
+  members: read
