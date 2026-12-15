@@ -17,7 +17,9 @@ updates:
       timezone: "Europe/Oslo"
 
   - package-ecosystem: "docker"
-    directory: "/"
+    directories:
+      - "/"
+      - "/hack/mock_controller"
     schedule:
       interval: "weekly"
       day: "monday"
