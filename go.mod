@@ -8,7 +8,7 @@ require (
 	github.com/kartverket/skiperator v1.1.0
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/nais/liberator v0.0.0-20261202130428-1e5b48c7c047
-	github.com/onsi/ginkgo/v2 v2.35.0
+	github.com/onsi/ginkgo/v2 v2.37.0
 	github.com/onsi/gomega v1.44.0
 	github.com/opencontainers/go-digest v1.0.0
 	github.com/opencontainers/image-spec v1.1.1
@@ -123,7 +123,7 @@ require (
 	github.com/google/go-containerregistry/pkg/authn/k8schain v0.0.0-20261202162352-859c4c5e3ab3 // indirect
 	github.com/google/go-containerregistry/pkg/authn/kubernetes v0.0.0-20261202162352-859c4c5e3ab3 // indirect
 	github.com/google/k8s-digester v0.1.12 // indirect
-	github.com/google/pprof v0.0.0-20260802141513-ef3492d7dac3 // indirect
+	github.com/google/pprof v0.0.0-20261207092506-5fc685c84086 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 // indirect
 	github.com/imdario/mergo v0.3.16 // indirect
