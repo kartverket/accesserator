@@ -6,6 +6,9 @@ on:
       - '**/*.go'
       - go.mod
       - go.sum
+      - mise.toml
+      - mise.lock
+      - .golangci.yml
 
 permissions:
   contents: read
@@ -14,15 +17,26 @@ jobs:
   golangci:
     name: lint
     runs-on: ubuntu-latest
+    env:
+      # Only the tools this job needs
+      MISE_ENABLE_TOOLS: go,golangci-lint
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - name: Setup Go
-        uses: actions/setup-go@v7.1.0
+      - name: Cache Go modules and build cache
+        uses: actions/cache@v6.1.0
         with:
-          go-version-file: go.mod
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-${{ github.workflow }}-${{ hashFiles('go.sum') }}
+          restore-keys: go-${{ github.workflow }}-
 
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9.3.0
+      - name: Setup mise
+        uses: jdx/mise-action@v5.6.2
         with:
-          version: v2.15
+          version: 2026.12.6
+          cache_key_prefix: mise-lint
+
+      - name: Run golangci-lint
+        run: mise run lint
