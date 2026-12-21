@@ -44,8 +44,6 @@ istio-*
 # Local webhook certs
 webhook-certs/
 
-# Local webhook manifests for tests
-webhook-tests/
 # Go SDK link for the IDE (see scripts/setup-ide.sh)
 .goroot
 
