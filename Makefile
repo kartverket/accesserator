@@ -467,9 +467,10 @@ mock-token: ## Retrieves a JWT issued by mock-oauth2
 	@ENSURE_OUTPUT=$$($(MAKE) ensuremockoauth2isreachable 2>&1); \
 	if [ $$? -ne 0 ]; then echo "$$ENSURE_OUTPUT"; exit 1; fi
 	@token=$$(curl -s -X POST "http://mock-oauth2.auth:8080/accesserator/token" \
-		-d "grant_type=authorization_code" \
-		-d "code=code" \
-		-d "client_id=something" | "$(JQ)" -r '.access_token // empty'); \
+		-d "grant_type=client_credentials" \
+		-d "scope=accesserator" \
+		-d "client_id=something" \
+		-d "client_secret=something" | "$(JQ)" -r '.access_token // empty'); \
 	if [ -z "$$token" ]; then \
 		echo -e "❌  No access_token found in response" >&2; \
 		exit 1; \

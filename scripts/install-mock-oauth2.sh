@@ -1,7 +1,7 @@
 #!/bin/bash
 
 KUBECONTEXT=${KUBECONTEXT:-"kind-accesserator"}
-MOCK_OAUTH2_SERVER_VERSION=${MOCK_OAUTH2_SERVER_VERSION:-"2.2.1"}
+MOCK_OAUTH2_SERVER_VERSION=${MOCK_OAUTH2_SERVER_VERSION:-"8.1.0"}
 KUBECTL_BIN="${KUBECTL_BIN:-./bin/kubectl}"
 
 echo -e "🤞 Retrieving content from mock-oauth2-config.json..."

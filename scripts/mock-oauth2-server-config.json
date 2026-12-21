@@ -5,8 +5,8 @@
       "issuerId": "accesserator",
       "requestMappings": [
         {
-          "requestParam": "code",
-          "match": "code",
+          "requestParam": "scope",
+          "match": "accesserator",
           "claims": {
             "iss": "http://mock-oauth2.auth:8080/accesserator",
             "sub": "some-random-uuid",
