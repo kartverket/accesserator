@@ -221,11 +221,11 @@ The same signature verification logic runs **both** at admission time (SecurityC
 
 ### Go Style
 
-- **Go version**: see `go.mod` (currently 1.26.4)
+- **Go version**: see `go.mod`
 - **Linter**: golangci-lint with config in `.golangci.yml`. Key enabled linters: `revive`, `gocyclo`, `govet`, `staticcheck`, `errcheck`, `ginkgolinter`, `lll`, `dupl`, `misspell`, `copyloopvar`, `goconst`, `ineffassign`, `nakedret`, `prealloc`, `unconvert`, `unparam`, `unused`.
 - **Specific revive rules**: `comment-spacings` (enforces a space after `//`) and `import-shadowing` (disallows shadowing imported package names).
 - **Line length**: `lll` is enabled but relaxed for `api/*` and `internal/*` paths (see `.golangci.yml`).
-- **Formatting**: `gofmt` + `goimports` enforced via `make fmt`.
+- **Formatting**: `gofmt` + `goimports` enforced via `mise run fmt`.
 - Use `utilities.Ptr(value)` to create pointers from literal values.
 - Use structured key-value pairs for log messages: `logger.Info("msg", "key1", value1, "key2", value2)`.
 - Name constants at the top of files; avoid magic strings for environment variable names or Kubernetes label/annotation keys.
@@ -256,7 +256,7 @@ The `<hash>` suffix is a stable 8-character FNV-32a hex hash of the full unsuffi
 
 When modifying `api/v1alpha/securityconfig_types.go`:
 1. Add appropriate `+kubebuilder:validation:*` or `+kubebuilder:validation:XValidation` (CEL) markers.
-2. Run `make generate` to regenerate CRD manifests (`config/crd/bases/`) and `zz_generated.deepcopy.go`.
+2. Run `mise run generate` to regenerate CRD manifests (`config/crd/bases/`) and `zz_generated.deepcopy.go`.
 3. Update examples in `examples/` if the change is user-facing.
 4. Add Chainsaw e2e tests for new behaviour.
 
@@ -270,7 +270,7 @@ RBAC permissions are declared via `+kubebuilder:rbac` comments on the `Reconcile
 
 - Framework: envtest + Ginkgo/Gomega (BDD-style).
 - Suite setup files: `internal/controller/suite_test.go`, `internal/resolver/suite_test.go`, etc. — bootstrap envtest with CRDs from `config/crd/bases/` and register all required schemes.
-- Run: `make test`
+- Run: `mise run test`
 - Tests use a real API server (envtest) but no real cluster.
 
 ### End-to-End Tests (Chainsaw)
@@ -283,8 +283,9 @@ RBAC permissions are declared via `+kubebuilder:rbac` comments on the `Reconcile
   - `chainsaw-test.yaml` — test steps (create resources, assert, delete, etc.)
   - `securityconfig.yaml` — the `SecurityConfig` under test
   - Any supplementary manifests required (Secrets, Skiperator Applications, etc.)
-- Run all: `make chainsaw-test-all`
-- Run single: `make chainsaw-test-single dir=test/chainsaw/securityconfig/<feature>/<test-name>/`
+- Run all: `mise run chainsaw:test-all`
+- Run single: `mise run chainsaw:test-single test/chainsaw/securityconfig/<feature>/<test-name>`
+- Tests that need a user token get one from mock-oauth2 with `scripts/get-mock-oauth2-token.sh` (through a `kubectl port-forward`).
 
 ### Test Naming
 
@@ -364,37 +365,43 @@ The operator reads its configuration from environment variables at startup, via 
 
 ### Environment Setup
 
-- **Flox**: Development environment manager (`.flox/`). `flox activate` provisions all tooling.
-- **Kind**: Local Kubernetes cluster (cluster name: `accesserator`, context: `kind-accesserator`).
-- Components installed in the local cluster: Istio, cert-manager, Skiperator, Tokendings, Jwker, Ztoperator, mock-oauth2-server.
-- Environment variables are loaded from `config/manager/base/.env` (created from the cluster setup).
-- IDE run configs: `.run/Run accesserator.run.xml`, `.run/Setup accesserator.run.xml` (JetBrains GoLand/IntelliJ).
+- **mise**: Installs Go (from `go.mod`) and all tools, and runs the tasks (`mise.toml`, file tasks in `mise-tasks/`, sourcing `scripts/lib.sh`). Tool downloads are pinned in `mise.lock` (Linux + macOS); run `mise lock --platform linux-x64,linux-arm64,macos-x64,macos-arm64` after changing a version in `mise.toml` or bumping the go directive, `istio.io/client-go` (istioctl) or `sigs.k8s.io/controller-runtime` (setup-envtest) in `go.mod`. Always invoke tasks as `mise run <task>`: `generate`, `fmt`, `install` and `uninstall` clash with built-in mise commands. Never use `exec()` in mise templates to call mise-managed tools (it recurses through the shims); use `read_file()` like the `[vars]` in `mise.toml`.
+- **Kind**: Local Kubernetes cluster (`kind-accesserator` context). Tasks always pass `--context "$KUBECONTEXT"`; `KIND_CLUSTER_NAME` and `KUBECONTEXT` can be overridden in a gitignored `mise.local.toml`.
+- Components installed locally: Istio, cert-manager, Gateway API CRDs, Skiperator, mock-oauth2-server, Tokendings (with a Postgres database), Jwker, kro and the mock controller. Their versions are `[vars]` in `mise.toml`, except Skiperator and its CRDs (URLs in `config/local/skiperator`, updated by `mise run skiperator:update`), Istio (`istio.io/client-go` in `go.mod`) and the liberator CRDs (the URLs in `config/local/skiperator/crd`, `config/local/mock-controller` and `config/local/jwker` get the `github.com/nais/liberator` commit in `go.mod` from `mise run generate`). The envtest CRDs in `hack/crd` follow the same versions: `mise run generate` regenerates them with `hack/url2crd`, whose URL placeholders read `go.mod` and the Skiperator kustomization, and downloads only when a version changed. Local-only manifests live in `config/local/`.
+- **Mock controller**: digdirator and azurerator need real identity providers, so locally a [kro](https://kro.run) Graph (`config/local/mock-controller`) gives every `MaskinportenClient` and `AzureAdApplication` a secret with dummy credentials and marks it as synchronized.
+- Component tasks are idempotent: kubectl-applied resources are always applied server-side, while kind, Istio and the Helm releases are skipped when they are at the desired version and ready. `mise run setup` runs them in parallel, ordered by `wait_for`; run on their own, they fail with a hint to run `mise run setup` if a prerequisite is missing.
+- Local config: `config/manager/base/.env` is the single source for `mise run deploy` (kustomize `configMapGenerator`), `mise run dev:run` and the IDE run config (both via `scripts/local-env.sh`, which reads the values literally like kustomize, so JSON values need no quoting).
+- GHCR credentials: accesserator in the cluster pulls OPA bundles from ghcr.io with the `github-auth` secret, created by `mise run ghcr-secret:create` (from `GITHUB_ACTOR`/`GITHUB_TOKEN`, else the `gh` login, else a prompt). On the host it uses your `docker login ghcr.io`.
+- IDE run configs: `.run/Accesserator.run.xml`, `.run/Setup.run.xml` (JetBrains GoLand/IntelliJ). Setup runs `scripts/install-mise.sh run dev:prepare`. mise's postinstall hook runs `scripts/setup-ide.sh`, which points the IDE at the mise-installed Go SDK.
 
-### Key Make Targets
+### Key mise Tasks
 
-| Target | What it does |
+| Task | What it does |
 |---|---|
-| `make local` | Full local environment setup (kind cluster + all dependencies) |
-| `make run-local` | Run operator from host machine (used by IDE run config) |
-| `make deploy` | Build image, load into kind, deploy operator to kind cluster |
-| `make ghcr-secret` | Create a Docker pull secret for `ghcr.io` in the cluster (required for OPA bundle fetching when running in-cluster) |
-| `make build` | Generate + fmt + vet + compile the manager binary |
-| `make generate` | Regenerate CRDs, RBAC, DeepCopy code |
-| `make test` | Run envtest/Ginkgo unit+integration tests |
-| `make lint` | Run golangci-lint |
-| `make lint-fix` | Run golangci-lint with auto-fix |
-| `make chainsaw-test-all` | Run all Chainsaw e2e tests |
-| `make chainsaw-test-single dir=<path>` | Run a single Chainsaw test directory |
-| `make clean` | Delete kind cluster |
+| `mise run setup` | Full local environment setup (cluster + all dependencies + accesserator CRDs), idempotent |
+| `mise run dev:run` | Run operator from host machine (after `dev:prepare`) |
+| `mise run ghcr-secret:create` | Create the `ghcr.io` pull secret in the cluster (required for OPA bundle fetching when running in-cluster) |
+| `mise run deploy` | Build image, deploy operator to kind cluster |
+| `mise run undeploy` | Remove the deployed operator |
+| `mise run build` | Generate + fmt + vet + compile the manager binary |
+| `mise run generate` | Regenerate CRDs, RBAC, DeepCopy code and the envtest CRDs in `hack/crd`, and set the liberator commit in `config/local` (skipped when sources and outputs are unchanged) |
+| `mise run test` | Run envtest/Ginkgo unit+integration tests |
+| `mise run lint` | Run golangci-lint |
+| `mise run lint:fix` | Run golangci-lint and auto-fix issues |
+| `mise run chainsaw:test-all` | Run all Chainsaw e2e tests |
+| `mise run chainsaw:test-single <path>` | Run a single Chainsaw test directory |
+| `mise run cluster:delete` | Delete kind cluster |
+
+Run `mise tasks` for the full list (`mise tasks --hidden` includes the checks used by other tasks).
 
 ### Verification Workflow
 
 After making code changes, run the following in order:
 
-1. **If `api/v1alpha/` types changed**: `make generate`
-2. **Compile check**: `make build`
-3. **Unit tests**: `make test`
-4. **Lint**: `make lint` (use `make lint-fix` to auto-fix formatting issues)
+1. **If `api/v1alpha/` types changed**: `mise run generate`
+2. **Compile check**: `mise run build`
+3. **Unit tests**: `mise run test`
+4. **Lint**: `mise run lint` (use `mise run lint:fix` to auto-fix formatting issues)
 
 ## Git Conventions
 
@@ -413,7 +420,7 @@ See [CONTRIBUTING.md#managing-dependencies-and-patching-vulnerabilities](CONTRIB
 
 ## Important Constraints
 
-1. **Never manually edit** `config/crd/bases/` or `zz_generated.deepcopy.go` — these are generated by `make generate`.
+1. **Never manually edit** `config/crd/bases/` or `zz_generated.deepcopy.go` — these are generated by `mise run generate`.
 2. **OPA is cluster-feature-gated** — `spec.opa` can only be set when `ACCESSERATOR_OPA_ENABLED=true` on the cluster. Both the controller and the SecurityConfig webhook enforce this.
 3. **TokenX is cluster-feature-gated** — `spec.tokenx` can only be set when `ACCESSERATOR_TOKENX_ENABLED=true` on the cluster (defaults to `true`). Both the controller and the SecurityConfig webhook enforce this.
 4. **At most one of `client`, `clientRef`, or `secretRef`** may be set for Maskinporten/Entra ID — enforced by CRD CEL validation at admission time.
