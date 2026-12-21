@@ -4,7 +4,7 @@
 # kustomize does, so they can contain spaces and quotes (e.g. JSON), which `. .env` would break on.
 #
 #   Terminal:  eval "$(scripts/local-env.sh --export)"
-#   IDE:       use this script as an executable env file (see .run/Run accesserator.run.xml)
+#   IDE:       use this script as an executable env file (see .run/Accesserator.run.xml)
 set -euo pipefail
 
 env_file="$(cd "$(dirname "${BASH_SOURCE[0]}")/../config/manager/base" && pwd)/.env"
