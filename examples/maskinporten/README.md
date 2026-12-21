@@ -81,48 +81,7 @@ spec:
 
 The result is a pod where the main app container can call the API of the `texas` sidecar to obtain an access token from maskinporten.
 
-### Example: Obtain maskinporten access token with `texas`
-In this example, we specify the Maskinporten configuration directly in the `SecurityConfig` manifest. This will create a `MaskinportenClient` resource with the specified configuration. 
-A `MaskinportenClient` resource requires the Kubernetes operator [digdirator](https://github.com/nais/digdirator) to be reconciled correctly. Since digdirator requires an actual [organization certificate](https://docs.digdir.no/docs/Maskinporten/maskinporten_virksomhetssertifikat) 
-to work, we use a mock controller to reconcile the `MaskinportenClient` resource in a local development environment.
-The mock controller is a [kro](https://kro.run) Graph that gives every `MaskinportenClient` a secret with dummy credentials. You can read more about it in [config/local/mock-controller](../../config/local/mock-controller/kustomization.yaml).
-
-Check if a local cluster with all the necessary dependencies is configured,
-that accesserator is running on your machine or as a deployment in the local cluster, and that the 
-mock controller is running as a deployment in the local cluster.
-
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-make -C "$REPO_ROOT" ensurelocal ensurerunningordeployed ensuremockcontrollerdeployed
-```
-
-Apply the example resources, which include a Skiperator application with the `texas` sidecar injected 
-and a `SecurityConfig` that configures the maskinporten capability. 
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-KUBECTL="$REPO_ROOT/bin/kubectl"
-make -C "$REPO_ROOT" kubectl
-"$KUBECTL" apply -f "$REPO_ROOT/examples/maskinporten/manifests.yaml"
-printf "Waiting for app pod to be ready"
-until "$KUBECTL" -n maskinporten-example get pods -l app=app 2>/dev/null | grep -q app; do
-  printf "."; sleep 1
-done
-"$KUBECTL" wait --for=condition=Ready pod -l app=app -n maskinporten-example --timeout=60s && printf " ✅\n"
-```
-
-Retrieve a maskinporten access token from the `texas` sidecar by executing the following command. 
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-KUBECTL="$REPO_ROOT/bin/kubectl"
-make -C "$REPO_ROOT" kubectl
-TEXAS_URL=$("$KUBECTL" exec -n maskinporten-example deploy/app -c app -- printenv TEXAS_URL)
-TEXAS_RESPONSE=$("$KUBECTL" exec -n maskinporten-example deploy/app -c app -- \
-  curl -sX POST "$TEXAS_URL/api/v1/token" \
-    -H "Content-Type: application/json" \
-    -d "{\"identity_provider\":\"maskinporten\",\"target\":\"demo311834282:write\"}")
-echo "Texas token exchange response:"
-echo "$TEXAS_RESPONSE"
-echo
-echo "Access token payload parsed:"
-echo "$TEXAS_RESPONSE" | jq -r '.access_token' | jq -R 'split(".") | .[1] | @base64d | fromjson'
-```
+### Example
+[manifests.yaml](manifests.yaml) contains a complete example with a Skiperator application and a `SecurityConfig`.
+The Chainsaw test [texas_maskinporten](../../test/chainsaw/securityconfig/texas_maskinporten/chainsaw-test.yaml) shows
+how the application obtains an access token from the `texas` sidecar.

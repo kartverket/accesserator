@@ -40,43 +40,8 @@ spec:
 
 The result is a pod where the main app container can call the API of the `texas` sidecar to perform token exchange.
 
-### Example: Exchange tokens with `texas`
-Check if a local cluster with all the necessary dependencies is configured, 
-that accesserator is running on your machine or as a deployment in the local cluster and that an ingress is set up to access the mock-oauth2 server.
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-make -C "$REPO_ROOT" ensurelocal ensurerunningordeployed mock-oauth2-ingress
-```
-
-Apply the example resources, which include two Skiperator applications where `app` uses the `texas` sidecar to exchange tokens for accessing `another-app` on behalf of the end user.
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-KUBECTL="$REPO_ROOT/bin/kubectl"
-make -C "$REPO_ROOT" kubectl
-"$KUBECTL" apply -f "$REPO_ROOT/examples/tokenx/manifests.yaml"
-printf "Waiting for app pod to be ready"
-until "$KUBECTL" -n tokenx-example get pods -l app=app 2>/dev/null | grep -q app; do
-  printf "."; sleep 1
-done
-"$KUBECTL" wait --for=condition=Ready pod -l app=app -n tokenx-example --timeout=60s && printf " ✅\n"
-```
-
-Issue a token from the mock-oauth2 server. As `app`, exchange it for a token that can be used to access `another-app` on behalf of the end user.
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-KUBECTL="$REPO_ROOT/bin/kubectl"
-make -C "$REPO_ROOT" kubectl
-MOCK_TOKEN="$(make -C "$REPO_ROOT" mock-token)"
-echo "Payload of mock token issued for user access:"
-echo "$MOCK_TOKEN" | jq -R 'split(".") | .[1] | @base64d | fromjson'
-TEXAS_URL=$("$KUBECTL" exec -n tokenx-example deploy/app -c app -- printenv TEXAS_URL)
-TEXAS_RESPONSE=$("$KUBECTL" exec -n tokenx-example deploy/app -c app -- \
-  curl -sX POST "$TEXAS_URL/api/v1/token/exchange" \
-    -H "Content-Type: application/json" \
-    -d "{\"identity_provider\":\"tokenx\",\"target\":\"kind-accesserator:tokenx-example:another-app\",\"user_token\":\"$MOCK_TOKEN\"}")
-echo "Texas token exchange response:"
-echo "$TEXAS_RESPONSE"
-echo
-echo "Access token payload parsed:"
-echo "$TEXAS_RESPONSE" | jq -r '.access_token' | jq -R 'split(".") | .[1] | @base64d | fromjson'
-```
+### Example
+[manifests.yaml](manifests.yaml) contains a complete example with two Skiperator applications, where `app` uses the
+`texas` sidecar to exchange tokens for accessing `another-app` on behalf of the end user. The Chainsaw test
+[texas_tokenx](../../test/chainsaw/securityconfig/texas_tokenx/chainsaw-test.yaml) shows how the application exchanges
+a token with the `texas` sidecar.

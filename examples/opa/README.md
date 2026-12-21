@@ -70,99 +70,17 @@ spec:
 
 The result is a pod where the main app container can call the API of the `opa` sidecar to perform authorization checks based on the policies and data in the OPA bundle specified in the `SecurityConfig`.
 
-### Example: Perform authorization checks with `opa`
-In this example, we will use the OPA bundle built from the folder [.opa/authz](../../.opa/authz/authz.rego), which is a simple policy which allows access (i.e. returns `{"result":true}`) if `input.password` is `password123`.
+### Example
+[manifests.yaml](manifests.yaml) contains a complete example with a Skiperator application and a `SecurityConfig`. The
+Chainsaw test [opa_api_call_and_hot_reload](../../test/chainsaw/securityconfig/opa_api_call_and_hot_reload/chainsaw-test.yaml)
+shows how the application performs authorization checks by calling the API of the `opa` sidecar, using the OPA bundle
+built from [.opa/authz](../../.opa/authz/authz.rego). That policy allows access (i.e. returns `{"result":true}`) if
+`input.password` is `accesserator`.
 
-Check if a local cluster with all the necessary dependencies is configured and
-that accesserator is running on your machine or as a deployment in the local cluster.
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-make -C "$REPO_ROOT" ensurelocal ensurerunningordeployed
-```
-
-Apply the example resources, which include a Skiperator application with the `opa` sidecar injected
-and a `SecurityConfig` that configures the OPA capability.
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-KUBECTL="$REPO_ROOT/bin/kubectl"
-make -C "$REPO_ROOT" kubectl
-"$KUBECTL" apply -f "$REPO_ROOT/examples/opa/manifests.yaml"
-printf "Waiting for app pod to be ready"
-until "$KUBECTL" -n opa-example get pods -l app=app 2>/dev/null | grep -q app; do
-  printf "."; sleep 1
-done
-"$KUBECTL" wait --for=condition=Ready pod -l app=app -n opa-example --timeout=60s && printf " ✅\n"
-```
-
-Perform an authorization check that will **not** allow access (i.e. return `"false"`) by calling the API of the `opa` sidecar.
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-KUBECTL="$REPO_ROOT/bin/kubectl"
-make -C "$REPO_ROOT" kubectl
-OPA_URL=$("$KUBECTL" exec -n opa-example deploy/app -c app -- printenv OPA_URL)
-OPA_RESPONSE=$("$KUBECTL" exec -n opa-example deploy/app -c app -- \
-  curl -sX POST "$OPA_URL/v1/data/authz/allow" \
-    -H "Content-Type: application/json" \
-    -d "{\"input\":{\"password\":\"wrongpassword\"}}")
-echo "OPA response:"
-echo "$OPA_RESPONSE"
-echo
-```
-
-Perform an authorization check that will allow access (i.e. return `"true"`) by calling the API of the `opa` sidecar.
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-KUBECTL="$REPO_ROOT/bin/kubectl"
-make -C "$REPO_ROOT" kubectl
-OPA_URL=$("$KUBECTL" exec -n opa-example deploy/app -c app -- printenv OPA_URL)
-OPA_RESPONSE=$("$KUBECTL" exec -n opa-example deploy/app -c app -- \
-  curl -sX POST "$OPA_URL/v1/data/authz/allow" \
-    -H "Content-Type: application/json" \
-    -d "{\"input\":{\"password\":\"accesserator\"}}")
-echo "OPA response:"
-echo "$OPA_RESPONSE"
-echo
-```
-
-### Example: Requests are denied because of `spec.opa.requestPolicy`
-In this example, we will demonstrate how OPA can be configured with a policy which is evaluated before a request reaches the application. 
-The policy which controls which requests are denied or forwarded can be viewed in [.opa/request/authz/authz.rego](../../.opa/request/authz/authz.rego), which is a simple policy which denies access to `/api/admin`.
-It also enrich the request with the header `x-touched-by-opa: true`.
-
-Check if a local cluster with all the necessary dependencies is configured and
-that accesserator is running on your machine or as a deployment in the local cluster.
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-make -C "$REPO_ROOT" ensurelocal ensurerunningordeployed
-```
-
-Apply the example resources, which include a Skiperator application with the `opa` sidecar injected
-and a `SecurityConfig` that configures the OPA capability.
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-KUBECTL="$REPO_ROOT/bin/kubectl"
-make -C "$REPO_ROOT" kubectl
-"$KUBECTL" apply -f "$REPO_ROOT/examples/opa/manifests.yaml"
-printf "Waiting for app pod to be ready"
-until "$KUBECTL" -n opa-example get pods -l app=app 2>/dev/null | grep -q app; do
-  printf "."; sleep 1
-done
-"$KUBECTL" wait --for=condition=Ready pod -l app=app -n opa-example --timeout=60s && printf " ✅\n"
-```
-
-Configure a host and the Istio gateway (requires root privileges)
-```bash
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-make -C "$REPO_ROOT" host-entry host=foo.bar
-make -C "$REPO_ROOT" gateway-forward
-```
-
-Send a request to /api/something (should return non-403 response)
-```bash
-curl -o /dev/null -sk -w "%{http_code}\n" https://foo.bar/api/something
-```
-
-Send a request to /api/admin (should return 403 Access denied)
-```bash
-curl -o /dev/null -sk -w "%{http_code}\n" https://foo.bar/api/admin
-```
+## Evaluating requests with `spec.opa.requestPolicy`
+With `spec.opa.requestPolicy` enabled, OPA evaluates a policy before a request reaches the application, and denies or
+forwards the request. The policy used in the example above can be viewed in
+[.opa/request/authz/authz.rego](../../.opa/request/authz/authz.rego). It denies access to `/api/admin` and enriches
+the request with the header `x-touched-by-opa: true`. The Chainsaw test
+[opa_pre_request_policy](../../test/chainsaw/securityconfig/opa_pre_request_policy/chainsaw-test.yaml) shows it in
+action.
