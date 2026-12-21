@@ -85,7 +85,7 @@ The result is a pod where the main app container can call the API of the `texas`
 In this example, we specify the Maskinporten configuration directly in the `SecurityConfig` manifest. This will create a `MaskinportenClient` resource with the specified configuration. 
 A `MaskinportenClient` resource requires the Kubernetes operator [digdirator](https://github.com/nais/digdirator) to be reconciled correctly. Since digdirator requires an actual [organization certificate](https://docs.digdir.no/docs/Maskinporten/maskinporten_virksomhetssertifikat) 
 to work, we use a mock controller to reconcile the `MaskinportenClient` resource in a local development environment.
-You can read more about how the mock controller works and how to run it in the [hack/mock_controller/README.md](../../hack/mock_controller/README.md) file.
+The mock controller is a [kro](https://kro.run) Graph that gives every `MaskinportenClient` a secret with dummy credentials. You can read more about it in [config/local/mock-controller](../../config/local/mock-controller/kustomization.yaml).
 
 Check if a local cluster with all the necessary dependencies is configured,
 that accesserator is running on your machine or as a deployment in the local cluster, and that the 

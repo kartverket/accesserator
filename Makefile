@@ -1,6 +1,5 @@
 # Image URL to use all building/pushing image targets
 IMG ?= accesserator:latest
-MOCK_CONTROLLER_IMG ?= mock-controller:latest
 
 # Get the currently used golang install path (in GOPATH/bin, unless GOBIN is set)
 ifeq (,$(shell go env GOBIN))
@@ -114,18 +113,6 @@ isnotrunning: ## Check if accesserator is NOT running on your host machine (i.e.
 	@lsof -i :8081 > /dev/null || (echo "✅ accesserator is not running on your host. Ready to deploy." && exit 0 || echo "❌ accesserator is running on your host. Please stop it first." && exit 1)
 	@echo "✅ accesserator is not running."
 
-.PHONY: ismockcontrollerrunning
-ismockcontrollerrunning: ## Check if mock-controller is running on your host machine (i.e. from IDE or with 'go run')
-	@echo "Checking if mock-controller is running..."
-	@lsof -i :8083 > /dev/null || (echo "❌ mock-controller is not running. Please start it first either in your IDE or with 'go run ./hack/mock_controller/main.go'." && exit 1)
-	@echo "✅ mock-controller is running."
-
-.PHONY: ismockcontrollernotrunning
-ismockcontrollernotrunning: ## Check if mock-controller is NOT running on your host machine
-	@echo "Checking if mock-controller is not running..."
-	@! lsof -i :8083 > /dev/null 2>&1 || (echo "❌ mock-controller is running on your host. Please stop it first." && exit 1)
-	@echo "✅ mock-controller is not running on your host. Ready to deploy."
-
 .PHONY: local
 local: cluster accesserator-namespace cert-manager istio-gateways skiperator mock-oauth2 tokendings jwker deploy-mock-controller generate install ## Set up entire local development environment with external dependencies
 
@@ -182,10 +169,6 @@ build: generate fmt vet ## Build manager binary.
 docker-build: ## Build docker image with the manager.
 	$(CONTAINER_TOOL) build -t ${IMG} .
 
-.PHONY: docker-build-mock-controller
-docker-build-mock-controller: ## Build docker image for mock-controller.
-	$(CONTAINER_TOOL) build -t ${MOCK_CONTROLLER_IMG} -f hack/mock_controller/Dockerfile .
-
 ##@ Deployment
 
 ifndef ignore-not-found
@@ -201,29 +184,19 @@ deploy: ensurelocal isnotrunning accesserator-namespace generate install kustomi
 	"$(KUBECTL)" wait pod --for=condition=ready --timeout=60s -n accesserator-system -l app=accesserator --context $(KUBECONTEXT) || (echo -e "❌  Error deploying accesserator." && exit 1)
 	@echo -e "✅  accesserator installed in namespace 'accesserator-system'!"
 
+KRO_VERSION ?= 0.10.0
+
+.PHONY: kro
+kro: helm kubectl ## Install kro, which runs the mock-controller Graph
+	"$(KUBECTL)" apply --server-side --context $(KUBECONTEXT) -f https://raw.githubusercontent.com/kubernetes-sigs/kro/v$(KRO_VERSION)/helm/crds/kro.run_graphs.yaml
+	"$(HELM)" upgrade --install kro oci://registry.k8s.io/kro/charts/kro --version $(KRO_VERSION) \
+		--namespace kro-system --create-namespace --kube-context $(KUBECONTEXT) \
+		--set config.featureGates.GraphKind=true --wait
+
 .PHONY: deploy-mock-controller
-deploy-mock-controller: mock-controller-namespace docker-build-mock-controller ## Deploy mock-controller and all the required resources for accesserator to run properly to the kind cluster
-	"$(KIND)" load docker-image ${MOCK_CONTROLLER_IMG} --name $(KIND_CLUSTER_NAME)
-	@ENV_FILE=hack/mock_controller/.env; \
-	if [ ! -f "$$ENV_FILE" ]; then \
-		echo "⚠️  hack/mock_controller/.env not found. Falling back to hack/mock_controller/.env.example (dummy values)."; \
-		ENV_FILE=hack/mock_controller/.env.example; \
-	fi; \
-	if [ ! -f "$$ENV_FILE" ]; then \
-		echo "❌ Neither hack/mock_controller/.env nor hack/mock_controller/.env.example found."; \
-		exit 1; \
-	fi; \
-	if "$(KUBECTL)" get secret mock-controller-env -n mock-controller-system --context $(KUBECONTEXT) >/dev/null 2>&1; then \
-		echo "⏳ Updating existing mock-controller-env secret..."; \
-		"$(KUBECTL)" create secret generic mock-controller-env --from-env-file="$$ENV_FILE" -n mock-controller-system --context $(KUBECONTEXT) --dry-run=client -o yaml | \
-		"$(KUBECTL)" apply --context $(KUBECONTEXT) -f -; \
-	else \
-		echo "⏳ Creating mock-controller-env secret..."; \
-		"$(KUBECTL)" create secret generic mock-controller-env --from-env-file="$$ENV_FILE" -n mock-controller-system --context $(KUBECONTEXT); \
-	fi
-	@echo -e "🤞  Installing mock-controller..."
-	@KUBECONTEXT=$(KUBECONTEXT) /bin/bash ./scripts/install-mock-controller.sh
-	"$(KUBECTL)" wait pod --for=condition=ready --timeout=30s -n mock-controller-system -l app=mock-controller --context $(KUBECONTEXT) || (echo -e "❌  Error deploying mock-controller." && exit 1)
+deploy-mock-controller: kro kustomize ## Deploy the mock-controller Graph, which gives MaskinportenClients and AzureAdApplications a secret with dummy credentials
+	"$(KUSTOMIZE)" build config/local/mock-controller | "$(KUBECTL)" apply --server-side --context $(KUBECONTEXT) -f -
+	"$(KUBECTL)" wait graph/mock-controller -n mock-controller-system --for=condition=Ready --timeout=120s --context $(KUBECONTEXT) || (echo -e "❌  Error deploying mock-controller." && exit 1)
 	@echo -e "✅  mock-controller installed in namespace 'mock-controller-system'!"
 
 .PHONY: undeploy
@@ -234,12 +207,8 @@ undeploy: kustomize ## Undeploy accesserator and all the resources deployed by a
 	if [ -n "$$out" ]; then echo "$$out" | "$(KUBECTL)" delete --context $(KUBECONTEXT) --ignore-not-found=$(ignore-not-found) -f -; else echo "No manager resources to delete; skipping."; fi
 
 .PHONY: undeploy-mock-controller
-undeploy-mock-controller: kubectl ## Undeploy mock-controller and all the resources deployed by mock-controller to the kind cluster. Call with ignore-not-found=true to ignore resource not found errors during deletion.
-	@if [ -n "$$($(KUBECTL) get deployments -n mock-controller-system --context $(KUBECONTEXT) -o name 2>/dev/null)" ]; then \
-		"$(KUBECTL)" delete deployment mock-controller -n mock-controller-system --context $(KUBECONTEXT) --ignore-not-found=$(ignore-not-found); \
-	else \
-		echo "No deployments found in mock-controller-system; skipping."; \
-	fi
+undeploy-mock-controller: kubectl ## Undeploy the mock-controller Graph and the secrets it created. Call with ignore-not-found=true to ignore resource not found errors during deletion.
+	"$(KUBECTL)" delete graph mock-controller -n mock-controller-system --context $(KUBECONTEXT) --ignore-not-found=$(ignore-not-found)
 
 .PHONY: webhooks
 webhooks: kustomize ## Extract webhook certificate details
@@ -297,10 +266,6 @@ jwker-namespace: kubectl ## Create jwker-system namespace in the cluster
 .PHONY: tokendings-namespace
 tokendings-namespace: kubectl ## Create tokenx-api namespace in the cluster
 	@$(MAKE) create-namespace namespace=tokenx-api
-
-.PHONY: mock-controller-namespace
-mock-controller-namespace: kubectl ## Create mock-controller-system namespace in the cluster
-	@$(MAKE) create-namespace namespace=mock-controller-system
 
 ##@ Operators
 
@@ -632,30 +597,6 @@ ensurerunningordeployed: ## Ensure accesserator is running on host OR deployed i
 	fi; \
 	if [ "$$running" = "1" ]; then echo "✅ Accesserator is running on the host."; fi; \
 	if [ "$$deployed" = "1" ]; then echo "✅ Accesserator is deployed an running in the local cluster."; fi
-
-.PHONY: ensuremockcontrollernotdeployed
-ensuremockcontrollernotdeployed: kubectl ## Ensure mock-controller is NOT deployed in the kind cluster
-	@if "$(KUBECTL)" -n mock-controller-system get deployment mock-controller >/dev/null 2>&1; then \
-		echo "❌ mock-controller IS deployed to the cluster"; \
-		exit 1; \
-	else \
-		echo "✅ mock-controller IS NOT deployed to the cluster"; \
-	fi
-
-.PHONY: ensuremockcontrollerdeployed
-ensuremockcontrollerdeployed: kubectl ismockcontrollernotrunning ## Ensure mock-controller is deployed and ready in the kind cluster
-	@echo "🔎 Checking mock-controller deployment in mock-controller-system..."; \
-	"$(KUBECTL)" get deployment -n mock-controller-system mock-controller >/dev/null 2>&1 || { \
-		echo "❌ mock-controller deployment not found. Deploy it first with 'make deploy-mock-controller'."; \
-		exit 1; \
-	}; \
-	READY=$$($(KUBECTL) get deployment -n mock-controller-system mock-controller -o jsonpath='{.status.readyReplicas}' 2>/dev/null); \
-	DESIRED=$$($(KUBECTL) get deployment -n mock-controller-system mock-controller -o jsonpath='{.spec.replicas}' 2>/dev/null); \
-	if [ "$${READY:-0}" != "$$DESIRED" ]; then \
-		echo "❌ mock-controller deployment not ready (ready=$${READY:-0}, desired=$$DESIRED). Run 'make deploy-mock-controller' to fix it."; \
-		exit 1; \
-	fi; \
-	echo "✅ mock-controller is deployed and ready (replicas=$$DESIRED)."
 
 .PHONY: webhook-test-manifests
 webhook-test-manifests: kustomize ## Build webhook manifests for envtest into webhook-tests/

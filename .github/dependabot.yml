@@ -33,7 +33,6 @@ updates:
   - package-ecosystem: "docker"
     directories:
       - "/"
-      - "/hack/mock_controller"
     schedule:
       interval: "weekly"
       day: "monday"

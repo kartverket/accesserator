@@ -140,9 +140,8 @@ updating Go version).
 1. Find a Golang docker image [on Docker Hub](https://hub.docker.com/_/golang/tags) corresponding to the Go version you
    updated to previously. As of August 2026, this is called "1.26.6-alpine3.24".
 2. Copy the "index digest" (top left), and paste into all relevant dockerfiles:
-   3. hack/mock_controller/Dockerfile
-   4. Dockerfile
-   5. Dockerfile.goreleaser
+   3. Dockerfile
+   4. Dockerfile.goreleaser
 
 #### Verify linting and tests
 1. Run `make lint`. This ensures both that the linting is correct, and that the version of `golangci-lint` supports the

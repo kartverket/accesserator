@@ -1,0 +1,81 @@
+# For every MaskinportenClient and AzureAdApplication in the cluster, creates the secret named in spec.secretName with
+# the dummy credentials and sets the status that accesserator waits for. kro deletes a secret when its client is
+# deleted.
+apiVersion: kro.run/v1alpha1
+kind: Graph
+metadata:
+  name: mock-controller
+spec:
+  serviceAccountName: mock-controller
+  nodes:
+    - id: maskinportenCredentials
+      ref:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: maskinporten-credentials
+    - id: maskinportenClients
+      ref:
+        apiVersion: nais.io/v1
+        kind: MaskinportenClient
+        metadata:
+          selector: {}
+    - id: maskinportenSecrets
+      forEach:
+        - client: ${maskinportenClients}
+      template:
+        apiVersion: v1
+        kind: Secret
+        type: Opaque
+        metadata:
+          name: ${client.spec.secretName}
+          namespace: ${client.metadata.namespace}
+        data: ${maskinportenCredentials.data}
+    - id: maskinportenStatuses
+      forEach:
+        - client: ${maskinportenClients}
+      patch:
+        apiVersion: nais.io/v1
+        kind: MaskinportenClient
+        metadata:
+          name: ${client.metadata.name}
+          namespace: ${client.metadata.namespace}
+        status:
+          synchronizationState: Synchronized
+          synchronizationSecretName: ${client.spec.secretName}
+
+    - id: entraIdCredentials
+      ref:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: entraid-credentials
+    - id: azureAdApplications
+      ref:
+        apiVersion: nais.io/v1
+        kind: AzureAdApplication
+        metadata:
+          selector: {}
+    - id: entraIdSecrets
+      forEach:
+        - application: ${azureAdApplications}
+      template:
+        apiVersion: v1
+        kind: Secret
+        type: Opaque
+        metadata:
+          name: ${application.spec.secretName}
+          namespace: ${application.metadata.namespace}
+        data: ${entraIdCredentials.data}
+    - id: azureAdStatuses
+      forEach:
+        - application: ${azureAdApplications}
+      patch:
+        apiVersion: nais.io/v1
+        kind: AzureAdApplication
+        metadata:
+          name: ${application.metadata.name}
+          namespace: ${application.metadata.namespace}
+        status:
+          synchronizationState: Synchronized
+          synchronizationSecretName: ${application.spec.secretName}

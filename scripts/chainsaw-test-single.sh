@@ -27,7 +27,4 @@ fi
 KUBECONTEXT=${KUBECONTEXT:-"kind-accesserator"}
 CHAINSAW_BIN="${CHAINSAW_BIN:-./bin/chainsaw}"
 
-# Run cleanup by restoring mock-controller-env if any of the tests fails
-trap './scripts/chainsaw-mock-controller-env-cleanup.sh' EXIT
-
 "${CHAINSAW_BIN}" test --kube-context "$KUBECONTEXT" --config test/chainsaw/config.yaml --test-dir "$TEST_DIR" && echo "✅ Test succeeded" || (echo "❌ Test failed" && exit 1)
