@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#MISE description="Install kro, which runs the mock-controller Graph"
+#MISE wait_for=["cluster:create"]
+#MISE env={KRO_VERSION="{{ vars.kro_version }}"}
+# The Graph kind is alpha and behind the GraphKind feature gate. Helm does not install or upgrade CRDs on upgrade, so the
+# Graph CRD is applied separately.
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/scripts/lib.sh"
+
+require_cluster
+
+release=kro
+namespace=kro-system
+values='{"config":{"featureGates":{"GraphKind":true}}}'
+
+crd="$(download "https://raw.githubusercontent.com/kubernetes-sigs/kro/v$KRO_VERSION/helm/crds/kro.run_graphs.yaml")"
+printf '%s\n' "$crd" | apply
+k wait --for=condition=Established --timeout=60s crd/graphs.kro.run
+
+# The release is kept if it is deployed with the same chart version and values, and ready
+helm_release_current() {
+  local releases deployed_values
+  releases="$(helm list -n "$namespace" --kube-context "$KUBECONTEXT" --filter "^$release\$" -o json)" || return 1
+  [ "$(jq -r '.[0] | .status + "/" + .chart' <<<"$releases")" = "deployed/kro-$KRO_VERSION" ] || return 1
+  deployed_values="$(helm get values "$release" -n "$namespace" --kube-context "$KUBECONTEXT" -o json)"
+  [ "$(jq -cS . <<<"$deployed_values")" = "$(jq -cS . <<<"$values")" ] || return 1
+  k -n "$namespace" wait deployment --all --for=condition=Available --timeout=0 >/dev/null 2>&1
+}
+
+if helm_release_current; then
+  echo "✅  Helm release $release is up to date"
+  exit 0
+fi
+values_file="$(mktemp)"
+trap 'rm -f "$values_file"' EXIT
+printf '%s\n' "$values" >"$values_file"
+helm upgrade --install "$release" oci://registry.k8s.io/kro/charts/kro --version "$KRO_VERSION" \
+  -n "$namespace" --create-namespace --kube-context "$KUBECONTEXT" --values "$values_file" --wait --timeout 3m

@@ -1,8 +1,11 @@
+# tokendings (TokenX) and its database for the local kind cluster, installed by `mise run tokendings:deploy`.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+namespace: tokenx-api
 resources:
+  - base/namespace.yaml
   - base/application.yaml
-  - base/authorizationpolicy.yaml
+  - base/database.yaml
   - base/configmap.yaml
   - base/netpol.yaml
 

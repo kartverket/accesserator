@@ -67,8 +67,6 @@ spec:
           volumeMounts:
             - mountPath: /tmp
               name: writable-tmp
-      imagePullSecrets:
-        - name: github-auth
       priorityClassName: skip-critical
       securityContext:
         seccompProfile:

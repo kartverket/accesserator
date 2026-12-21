@@ -3,12 +3,12 @@
 # credentials in maskinporten.env or entraid.env and marks it as synchronized.
 #
 # The MaskinportenClient CRD is installed with Skiperator (../skiperator/crd). The liberator commit in the URL below
-# is updated together with it by `mise run skiperator:update`.
+# is set to the one in go.mod by `mise run generate`.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: mock-controller-system
 resources:
-  - https://raw.githubusercontent.com/nais/liberator/1e5b48c7c047219af61dcc18b61391c5b4ead473/config/crd/bases/nais.io_azureadapplications.yaml
+  - https://raw.githubusercontent.com/nais/liberator/1e5b48c7c047/config/crd/bases/nais.io_azureadapplications.yaml
   - namespace.yaml
   - rbac.yaml
   - graph.yaml

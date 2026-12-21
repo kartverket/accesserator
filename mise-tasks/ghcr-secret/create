@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+#MISE description="Create the github-auth secret, which accesserator in the cluster uses to pull OPA bundles from ghcr.io"
+#MISE depends=["accesserator-namespace"]
+# Uses GITHUB_ACTOR and GITHUB_TOKEN if set (as in GitHub Actions), else the GitHub CLI's login, else prompts for a
+# username and a personal access token with read:packages. Restarts accesserator if it is deployed.
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/scripts/lib.sh"
+
+namespace=accesserator-system
+username="${GITHUB_ACTOR:-}"
+token="${GITHUB_TOKEN:-}"
+if [ -z "$token" ] && command -v gh >/dev/null && token="$(gh auth token 2>/dev/null)"; then
+  username="$(gh api user --jq .login)"
+  echo "🔑  Using the GitHub CLI's login ($username)"
+fi
+if [ -z "$token" ] || [ -z "$username" ]; then
+  read -rp "GitHub username: " username
+  read -rsp "GitHub personal access token (read:packages): " token
+  echo
+fi
+[ -n "$token" ] && [ -n "$username" ] || fail "A GitHub username and token are required"
+
+secret="$(kubectl create secret docker-registry github-auth --docker-server=ghcr.io \
+  --docker-username="$username" --docker-password="$token" -n "$namespace" --dry-run=client -o yaml)"
+printf '%s\n' "$secret" | apply
+echo "✅  Created secret $namespace/github-auth"
+
+if k -n "$namespace" get deployment accesserator >/dev/null 2>&1; then
+  k -n "$namespace" rollout restart deployment/accesserator
+  k -n "$namespace" rollout status deployment/accesserator --timeout=120s
+fi

@@ -1,0 +1,16 @@
+# Lets tokendings, the test workloads and `kubectl port-forward` reach mock-oauth2, on top of the NetworkPolicy
+# Skiperator generates
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow
+spec:
+  ingress:
+    - ports:
+        - port: 8080
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app: mock-oauth2
+  policyTypes:
+    - Ingress

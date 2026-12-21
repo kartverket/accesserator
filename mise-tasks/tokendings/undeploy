@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Remove tokendings and its database from the local cluster"
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/scripts/lib.sh"
+
+delete_kustomization config/local/tokendings

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="Deploy the mock-controller Graph, which gives MaskinportenClients and AzureAdApplications a secret with dummy credentials"
+#MISE wait_for=["kro:deploy", "skiperator:deploy"]
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/scripts/lib.sh"
+
+require crd/graphs.kro.run
+# kro checks the Graph against the CRDs of the resources it manages. The MaskinportenClient CRD is installed with
+# Skiperator's CRDs, the AzureAdApplication CRD by config/local/mock-controller.
+require crd/maskinportenclients.nais.io
+
+manifests="$(kubectl kustomize config/local/mock-controller)"
+printf '%s\n' "$manifests" | apply
+k -n mock-controller-system wait graph/mock-controller --for=condition=Ready --timeout=120s
