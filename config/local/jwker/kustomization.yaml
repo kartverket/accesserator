@@ -1,0 +1,12 @@
+# jwker for the local kind cluster, installed by `mise run jwker:deploy` after config/jwker/cluster-resources.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - ../../jwker/controller
+patches:
+  - target:
+      kind: Deployment
+      name: jwker
+      namespace: jwker-system
+    path: patches/deployment.yaml

@@ -142,12 +142,12 @@ cluster. cert-manager and Gateway API must match the versions in Skiperator's `g
 
 Skiperator and the prometheus-operator and liberator CRDs it needs are installed from their upstream URLs, listed in
 [config/local/skiperator](config/local/skiperator), [config/local/mock-controller](config/local/mock-controller) and
-[config/local/jwker](config/local/jwker).
+[config/jwker/cluster-resources](config/jwker/cluster-resources/kustomization.yaml).
 
 The Istio and liberator versions follow `istio.io/client-go` and `github.com/nais/liberator` in `go.mod`, so the
 local cluster and the CRDs in [hack/crd](hack/crd/schemagen.go) that the envtest tests use match the Go types
 accesserator is built against. `mise run generate` (also run by `mise run build` and `mise run test`) sets the
-liberator commit in the URLs in `config/local` and regenerates the CRDs in `hack/crd/bases`. CI fails if they are not
+liberator commit in the URLs in `config/local` and `config/jwker` and regenerates the CRDs in `hack/crd/bases`. CI fails if they are not
 committed, so run it after bumping these modules, e.g. in Dependabot PRs.
 
 The Skiperator version in the URLs in [config/local/skiperator](config/local/skiperator) is the single source of

@@ -1,5 +1,5 @@
-# jwker's CRD and ClusterRole, installed by `mise run jwker:deploy`. The liberator commit in the URL is set to the one in
-# go.mod by `mise run generate`.
+# jwker's CRD and ClusterRole, shared by the local kind cluster (`mise run jwker:deploy`) and the clusters. The liberator
+# commit in the URL is set to the one in go.mod by `mise run generate`.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
