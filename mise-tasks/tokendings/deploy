@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Deploy tokendings (TokenX) and its database to the tokenx-api namespace as Skiperator Applications"
+#MISE wait_for=["skiperator:deploy", "mock-oauth2:deploy"]
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/scripts/lib.sh"
+
+require -n skiperator-system deployment/skiperator
+# tokendings fetches the metadata of its subject token issuers at startup, mock-oauth2 among them
+require -n auth deployment/mock-oauth2
+
+apply_kustomization config/local/tokendings
+wait_for_application tokenx-api database
+wait_for_application tokenx-api tokendings

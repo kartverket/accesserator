@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Remove the mock-controller Graph and the secrets it created from the local cluster (keeps the AzureAdApplication CRD)"
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/scripts/lib.sh"
+
+# The Graph first, so that kro removes the secrets it created
+k -n mock-controller-system delete graph/mock-controller --ignore-not-found --wait
+delete_kustomization config/local/mock-controller

@@ -1,0 +1,21 @@
+# jwker for the local kind cluster, installed by `mise run jwker:deploy` after cluster-resources.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - base/namespace.yaml
+  - base/deployment.yaml
+  - base/leader-election-role.yaml
+  - base/leader-election-rolebinding.yaml
+  - base/netpol.yaml
+  - base/pdb.yaml
+  - base/serviceaccount.yaml
+  - base/podmonitor.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: jwker
+      namespace: jwker-system
+    path: patches/deployment.yaml
+images:
+  - name: ghcr.io/nais/jwker
+    newTag: 2026-12-03-151426-77d73c8@sha256:8c0685ba93a6807217b3c2779dcb0add5580db5988e1d8592dab2ef1241ab123

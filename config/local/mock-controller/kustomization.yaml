@@ -1,0 +1,23 @@
+# Stands in for the NAIS controllers of MaskinportenClient and AzureAdApplication in the local kind cluster, installed
+# by `mise run mock-controller:deploy`. The kro Graph in graph.yaml gives every client a secret with the dummy
+# credentials in maskinporten.env or entraid.env and marks it as synchronized.
+#
+# The MaskinportenClient CRD is installed with Skiperator (../skiperator/crd). The liberator commit in the URL below
+# is set to the one in go.mod by `mise run generate`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mock-controller-system
+resources:
+  - https://raw.githubusercontent.com/nais/liberator/1e5b48c7c047/config/crd/bases/nais.io_azureadapplications.yaml
+  - namespace.yaml
+  - rbac.yaml
+  - graph.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+secretGenerator:
+  - name: maskinporten-credentials
+    envs:
+      - maskinporten.env
+  - name: entraid-credentials
+    envs:
+      - entraid.env

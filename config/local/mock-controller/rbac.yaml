@@ -1,0 +1,33 @@
+# kro applies the Graph's resources while impersonating this ServiceAccount
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mock-controller
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mock-controller
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [nais.io]
+    resources: [maskinportenclients, azureadapplications]
+    verbs: [get, list, watch]
+  - apiGroups: [nais.io]
+    resources: [maskinportenclients/status, azureadapplications/status]
+    verbs: [get, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: mock-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: mock-controller
+subjects:
+  - kind: ServiceAccount
+    name: mock-controller
+    namespace: mock-controller-system

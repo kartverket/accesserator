@@ -1,0 +1,26 @@
+# Postgres database for tokendings. Local only, so the credentials are not secret.
+apiVersion: skiperator.kartverket.no/v1alpha1
+kind: Application
+metadata:
+  name: database
+spec:
+  image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+  port: 5432
+  replicas: 1
+  accessPolicy:
+    inbound:
+      rules:
+        - application: tokendings
+  env:
+    - name: POSTGRES_USER
+      value: user
+    - name: POSTGRES_PASSWORD
+      value: pwd
+    - name: POSTGRES_DB
+      value: token-exchange
+    - name: PGDATA
+      value: /tmp/data
+  appProtocol: tcp
+  filesFrom:
+    - emptyDir: postgresql
+      mountPath: /var/run/postgresql

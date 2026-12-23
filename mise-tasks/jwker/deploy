@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#MISE description="Deploy jwker, which registers Jwker clients with tokendings, to the jwker-system namespace"
+#MISE wait_for=["skiperator:deploy", "tokendings:deploy"]
+set -euo pipefail
+source "$MISE_PROJECT_ROOT/scripts/lib.sh"
+
+# The PodMonitor CRD and the skip-critical PriorityClass come with Skiperator
+require crd/podmonitors.monitoring.coreos.com
+require priorityclass/skip-critical
+require -n tokenx-api deployment/tokendings
+
+crds="$(kubectl kustomize config/local/jwker/cluster-resources)"
+printf '%s\n' "$crds" | apply
+k wait --for=condition=Established --timeout=60s crd/jwkers.nais.io
+apply_kustomization config/local/jwker/controller
+k -n jwker-system rollout status deployment/jwker --timeout=180s
