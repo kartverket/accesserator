@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #MISE description="Generate DeepCopy methods, CRDs, RBAC and webhook manifests, and sync the versions of third-party CRDs"
-# Generates code and manifests with controller-gen. Sets the liberator commit in the URLs of the local cluster's CRDs to
+# Generates code and manifests with controller-gen. Sets the liberator commit in the URLs of the third-party CRDs to
 # the one in go.mod and regenerates the envtest CRDs in hack/crd/bases, which follow go.mod and the Skiperator version
-# of the local cluster (see hack/crd/schemagen.go). Skipped when the Go sources, go.mod, go.sum, the local cluster
-# manifests and the generated files are unchanged since the last successful run.
+# of the local cluster (see hack/crd/schemagen.go). Skipped when the Go sources, go.mod, go.sum, the manifests in
+# config/local and config/jwker and the generated files are unchanged since the last successful run.
 set -euo pipefail
 source "$MISE_PROJECT_ROOT/scripts/lib.sh"
 
@@ -15,7 +15,7 @@ fingerprint() {
   # Tracked and untracked (not ignored) files. Deleted files are still listed by --cached, so they are filtered out.
   files="$(
     git ls-files --cached --others --exclude-standard -- \
-      '*.go' go.mod go.sum config/crd/bases config/webhook/bases config/rbac/role.yaml config/local hack/crd |
+      '*.go' go.mod go.sum config/crd/bases config/webhook/bases config/rbac/role.yaml config/local config/jwker hack/crd |
       sort -u |
       while IFS= read -r file; do
         if [ -e "$file" ]; then printf '%s\n' "$file"; fi
@@ -38,7 +38,7 @@ liberator="${liberator##*-}"
 while IFS= read -r file; do
   sed -E -i.bak "s|(githubusercontent\.com/nais/liberator/)[^/]+/|\1$liberator/|" "$file"
   rm "$file.bak"
-done < <(git grep -l 'githubusercontent\.com/nais/liberator/' -- config/local)
+done < <(git grep -l 'githubusercontent\.com/nais/liberator/' -- config/local config/jwker)
 
 go generate -tags generate ./hack/crd
 mkdir -p bin

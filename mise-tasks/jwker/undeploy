@@ -3,5 +3,5 @@
 set -euo pipefail
 source "$MISE_PROJECT_ROOT/scripts/lib.sh"
 
-delete_kustomization config/local/jwker/controller
-delete_kustomization config/local/jwker/cluster-resources
+delete_kustomization config/local/jwker
+delete_kustomization config/jwker/cluster-resources

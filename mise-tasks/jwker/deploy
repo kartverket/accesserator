@@ -9,8 +9,8 @@ require crd/podmonitors.monitoring.coreos.com
 require priorityclass/skip-critical
 require -n tokenx-api deployment/tokendings
 
-crds="$(kubectl kustomize config/local/jwker/cluster-resources)"
+crds="$(kubectl kustomize config/jwker/cluster-resources)"
 printf '%s\n' "$crds" | apply
 k wait --for=condition=Established --timeout=60s crd/jwkers.nais.io
-apply_kustomization config/local/jwker/controller
+apply_kustomization config/local/jwker
 k -n jwker-system rollout status deployment/jwker --timeout=180s

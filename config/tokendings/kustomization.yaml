@@ -1,0 +1,16 @@
+# tokendings (TokenX), shared by the local kind cluster (config/local/tokendings) and the clusters, which patch the
+# database, the credentials and the outbound access.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - base/application.yaml
+  - base/authorizationpolicy.yaml
+  - base/configmap.yaml
+  - base/netpol.yaml
+
+configurations:
+  - configurations/skiperator-application-image-config.yaml
+
+images:
+  - name: ghcr.io/nais/tokendings
+    newTag: 2026-12-03-151407-8c9e060@sha256:79efde6c85d0c63621e53db576f35c89aebb03858fa7af6ece3e3d3f826d38f3
