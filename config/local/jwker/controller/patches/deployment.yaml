@@ -1,3 +1,9 @@
+# jwker only enables leader election with this flag. Without it both replicas reconcile a new Jwker, each generating its
+# own key, so the key in the secret may not be the one registered in tokendings.
+- op: add
+  path: /spec/template/spec/containers/0/args
+  value:
+    - --leader-election
 - op: add
   path: /spec/template/spec/containers/0/env/-
   value:

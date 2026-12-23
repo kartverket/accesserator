@@ -21,8 +21,6 @@ spec:
         - env:
             - name: TOKENDINGS_URL
               value: http://tokendings.tokenx-api:8080
-            - name: LEADER_ELECTION
-              value: "true"
             - name: GOMEMLIMIT
               value: 230MiB
           image: ghcr.io/nais/jwker:non.existing.tag
